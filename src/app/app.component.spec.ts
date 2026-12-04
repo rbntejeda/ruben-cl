@@ -136,4 +136,60 @@ describe('AppComponent', () => {
       expect.any(Function)
     );
   });
+  function fillContactForm(element: HTMLElement) {
+    const form = element.querySelector('.contact-form') as HTMLFormElement;
+    (form.elements.namedItem('name') as HTMLInputElement).value = 'Ana';
+    (form.elements.namedItem('email') as HTMLInputElement).value = 'ana@example.com';
+    (form.elements.namedItem('message') as HTMLTextAreaElement).value = 'Hola, quiero conversar sobre un proyecto.';
+    return form;
+  }
+
+  it('does not expose any email address in the rendered page', () => {
+    const { mediaQuery } = createMediaQueryList(true);
+    vi.spyOn(window, 'matchMedia').mockReturnValue(mediaQuery);
+
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const html = fixture.nativeElement.innerHTML as string;
+    expect(html).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+    expect(html).not.toContain('mailto:');
+  });
+
+  it('sends the contact form to the API and shows a confirmation', async () => {
+    const { mediaQuery } = createMediaQueryList(true);
+    vi.spyOn(window, 'matchMedia').mockReturnValue(mediaQuery);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"status":"ok"}', { status: 200 }));
+
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const form = fillContactForm(fixture.nativeElement);
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fetchMock).toHaveBeenCalledWith('https://api.ruben.cl/contact', expect.objectContaining({ method: 'POST' }));
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body).toMatchObject({ name: 'Ana', email: 'ana@example.com', website: '' });
+    expect(typeof body.elapsedMs).toBe('number');
+    expect(fixture.nativeElement.querySelector('.form-status').textContent).toContain('Gracias');
+    expect((form.elements.namedItem('name') as HTMLInputElement).value).toBe('');
+  });
+
+  it('shows an error when the contact API fails', async () => {
+    const { mediaQuery } = createMediaQueryList(true);
+    vi.spyOn(window, 'matchMedia').mockReturnValue(mediaQuery);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"status":"send_failed"}', { status: 502 }));
+
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const form = fillContactForm(fixture.nativeElement);
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.form-status').textContent).toContain('No se pudo enviar');
+  });
 });
