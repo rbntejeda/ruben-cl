@@ -50,7 +50,7 @@
         —autenticación, frontend modular e infraestructura cloud— y la llevo a producción con automatización DevOps.
       </p>
       <div class="hero-actions">
-        <a mat-flat-button class="button primary" href="mailto:{{ contact.email }}">Hablemos</a>
+        <a mat-flat-button class="button primary" href="#contacto">Hablemos</a>
         <a mat-stroked-button class="button secondary" href="#proyectos">Ver proyectos</a>
       </div>
     </div>
@@ -240,11 +240,41 @@
     <p>
       Disponible para arquitectura de software, desarrollo fullstack, asesoría cloud, automatización DevOps y liderazgo técnico.
     </p>
+    <form class="contact-form" (submit)="sendContactMessage($event)" aria-label="Formulario de contacto">
+      <div class="form-row">
+        <label>
+          <span>Nombre</span>
+          <input name="name" type="text" autocomplete="name" required maxlength="100" />
+        </label>
+        <label>
+          <span>Email</span>
+          <input name="email" type="email" autocomplete="email" required maxlength="254" />
+        </label>
+      </div>
+      <label>
+        <span>Mensaje</span>
+        <textarea name="message" rows="5" required minlength="10" maxlength="5000"></textarea>
+      </label>
+      <!-- Campo trampa para bots: las personas no lo ven ni lo llenan -->
+      <label class="hp-field" aria-hidden="true">
+        <span>Sitio web</span>
+        <input name="website" type="text" tabindex="-1" autocomplete="off" />
+      </label>
+      <button mat-flat-button class="button primary" type="submit" [disabled]="contactStatus() === 'sending'">
+        {{ contactStatus() === 'sending' ? 'Enviando…' : 'Enviar mensaje' }}
+      </button>
+      <p class="form-status" role="status" aria-live="polite">
+        @switch (contactStatus()) {
+          @case ('sent') {
+            ¡Gracias! Recibí tu mensaje y te responderé pronto.
+          }
+          @case ('error') {
+            No se pudo enviar el mensaje. Intenta de nuevo en unos minutos o escríbeme por LinkedIn.
+          }
+        }
+      </p>
+    </form>
     <div class="contact-actions">
-      <a mat-flat-button class="button primary contact-link" href="mailto:{{ contact.email }}" aria-label="Enviar correo">
-        <svg class="contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
-        <span>{{ contact.email }}</span>
-      </a>
       <a mat-stroked-button class="button secondary contact-link" [href]="contact.phoneHref" aria-label="Llamar por teléfono">
         <svg class="contact-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
         <span>{{ contact.phone }}</span>

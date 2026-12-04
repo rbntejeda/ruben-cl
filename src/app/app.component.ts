@@ -5,6 +5,10 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatToolbarModule } from '@angular/material/toolbar';
 
+type ContactFormStatus = 'idle' | 'sending' | 'sent' | 'error';
+
+const CONTACT_ENDPOINT = 'https://api.ruben.cl/contact';
+
 type Experience = {
   period: string;
   role: string;
@@ -58,8 +62,12 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly isLightTheme = signal(false);
   protected readonly isMenuOpen = signal(false);
   protected readonly currentYear = new Date().getFullYear();
+  protected readonly contactStatus = signal<ContactFormStatus>('idle');
+  private contactFormOpenedAt = Date.now();
 
   ngOnInit(): void {
+    this.contactFormOpenedAt = Date.now();
+
     if (typeof window === 'undefined' || !window.matchMedia) {
       return;
     }
@@ -75,7 +83,6 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   protected readonly contact = {
-    email: 'contacto@ruben.cl',
     phone: '+56 9 9122 3304',
     phoneHref: 'tel:+56991223304',
     location: 'Región del Biobío, Chile',
@@ -145,16 +152,17 @@ export class AppComponent implements OnInit, OnDestroy {
   protected readonly projects: Project[] = [
     {
       title: 'Arquitectura de autenticación con Amazon Cognito',
-      context: 'Identidad y seguridad',
+      context: 'Dily',
       challenge:
-        'Unificar el acceso de aplicaciones con distintos tipos de usuarios y llevar las cuentas existentes a un proveedor de identidad central.',
+        'Unificar el acceso de 3 proyectos con 4.000 usuarios de tres tipos —100 internos, 200 B2B y el resto clientes— y migrar sus cuentas existentes a un proveedor de identidad central.',
       decisions: [
         'Amazon Cognito como proveedor de identidad central.',
         'Estrategia de migración de usuarios definida según el tipo de aplicación.',
         'Inicio de sesión federado con Google.',
         'Autenticación multifactor (MFA) y acceso passwordless.'
       ],
-      outcome: 'Un inicio de sesión centralizado, con opciones de acceso más seguras y con menos fricción para los usuarios.',
+      outcome:
+        'Un inicio de sesión centralizado para 3 proyectos y 4.000 usuarios, con opciones de acceso más seguras y con menos fricción.',
       stack: ['Amazon Cognito', 'OAuth2', 'OpenID Connect', 'Google', 'MFA', 'Passwordless']
     },
     {
@@ -220,17 +228,54 @@ export class AppComponent implements OnInit, OnDestroy {
     this.isMenuOpen.set(false);
   }
 
+  protected async sendContactMessage(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+
+    const form = event.target as HTMLFormElement;
+    if (this.contactStatus() === 'sending' || !form.checkValidity()) {
+      form.reportValidity?.();
+      return;
+    }
+
+    const data = new FormData(form);
+    this.contactStatus.set('sending');
+
+    try {
+      const response = await fetch(CONTACT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'),
+          email: data.get('email'),
+          message: data.get('message'),
+          website: data.get('website'),
+          elapsedMs: Date.now() - this.contactFormOpenedAt
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      form.reset();
+      this.contactStatus.set('sent');
+    } catch {
+      this.contactStatus.set('error');
+    }
+  }
+
   protected readonly experiences: Experience[] = [
     {
       period: '2025',
-      role: 'Desarrollador FullStack',
+      role: 'Desarrollador FullStack · Arquitectura de software',
       company: 'Dily',
       highlights: [
+        'Definí la arquitectura de autenticación con Amazon Cognito para 3 proyectos y 4.000 usuarios (internos, B2B y clientes), con federación con Google, MFA y passwordless.',
         'Diseñé la infraestructura AWS como código con Terraform.',
         'Implementé despliegue continuo con Bitbucket Pipelines y definí los procesos DevOps del equipo.',
         'Asesoré técnicamente los proyectos y construí pruebas unitarias y de integración.'
       ],
-      stack: ['AWS', 'Terraform', 'Bitbucket Pipelines', 'Testing']
+      stack: ['Amazon Cognito', 'AWS', 'Terraform', 'Bitbucket Pipelines', 'Testing']
     },
     {
       period: '2025',
